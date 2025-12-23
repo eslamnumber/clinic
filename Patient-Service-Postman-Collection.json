@@ -1,0 +1,642 @@
+{
+	"info": {
+		"_postman_id": "patient-service-collection",
+		"name": "Patient Service - Psychiatric Clinic",
+		"description": "Complete collection for testing Patient Service endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "📋 Complete Workflow (Unified Registration)",
+			"item": [
+				{
+					"name": "Register Patient (Unified)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"userId\", jsonData.userId);",
+									"    pm.environment.set(\"patientUserId\", jsonData.userId);",
+									"    pm.environment.set(\"patientId\", jsonData.patientId);",
+									"    pm.environment.set(\"accessToken\", jsonData.accessToken);",
+									"    console.log(\"✅ Patient registered successfully!\");",
+									"    console.log(\"User ID: \" + jsonData.userId);",
+									"    console.log(\"Patient ID: \" + jsonData.patientId);",
+									"    console.log(\"Access Token: \" + jsonData.accessToken);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"john_doe\",\n    \"email\": \"john@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"phone\": \"1234567890\",\n    \"dateOfBirth\": \"1990-01-15\",\n    \"address\": \"123 Main Street, City, State 12345\",\n    \"medicalHistory\": \"No known allergies. Previous treatment for anxiety.\",\n    \"emergencyContact\": \"Jane Doe\",\n    \"emergencyPhone\": \"0987654321\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/patients/register",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8082",
+							"path": [
+								"api",
+								"patients",
+								"register"
+							]
+						},
+						"description": "🎯 NEW UNIFIED REGISTRATION: Creates user account AND patient profile in one call!\n\nThis endpoint:\n1. Creates user account in Auth Service (role=PATIENT)\n2. Creates patient profile\n3. Returns combined response with JWT token + patient data\n\nNo need to call Auth Service separately!"
+					},
+					"response": []
+				}
+			],
+			"description": "✨ NEW: Unified registration - one call creates user + patient profile!"
+		},
+		{
+			"name": "📋 Complete Workflow (Legacy - 2 Steps)",
+			"item": [
+				{
+					"name": "Step 1: Register User (Auth Service)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"userId\", jsonData.userId);",
+									"    pm.environment.set(\"patientUserId\", jsonData.userId);",
+									"    pm.environment.set(\"accessToken\", jsonData.accessToken);",
+									"    console.log(\"User registered with ID: \" + jsonData.userId);",
+									"    console.log(\"Use this userId to create patient profile\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"john_doe\",\n    \"email\": \"john@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"role\": \"PATIENT\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8081/auth/register",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8081",
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Legacy workflow: First, register a user in Auth Service. The userId will be automatically saved to use in Step 2."
+					},
+					"response": []
+				},
+				{
+					"name": "Step 2: Create Patient Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"patientId\", jsonData.id);",
+									"    console.log(\"Patient created with ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": {{userId}},\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"phone\": \"1234567890\",\n    \"dateOfBirth\": \"1990-01-15\",\n    \"address\": \"123 Main Street, City, State 12345\",\n    \"medicalHistory\": \"No known allergies. Previous treatment for anxiety.\",\n    \"emergencyContact\": \"Jane Doe\",\n    \"emergencyPhone\": \"0987654321\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/patients",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8082",
+							"path": [
+								"api",
+								"patients"
+							]
+						},
+						"description": "Legacy workflow: Create patient profile using the userId from Step 1. The userId is automatically taken from the environment variable set in Step 1."
+					},
+					"response": []
+				}
+			],
+			"description": "Legacy workflow: Register user first, then create patient profile (2 separate calls)"
+		},
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8082/api/patients/health",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"health"
+					]
+				},
+				"description": "Check if Patient Service is running"
+			},
+			"response": []
+		},
+		{
+			"name": "Register Patient (Unified)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"if (pm.response.code === 201) {",
+							"    var jsonData = pm.response.json();",
+							"    pm.environment.set(\"userId\", jsonData.userId);",
+							"    pm.environment.set(\"patientUserId\", jsonData.userId);",
+							"    pm.environment.set(\"patientId\", jsonData.patientId);",
+							"    pm.environment.set(\"accessToken\", jsonData.accessToken);",
+							"    console.log(\"✅ Patient registered! User ID: \" + jsonData.userId + \", Patient ID: \" + jsonData.patientId);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"username\": \"jane_smith\",\n    \"email\": \"jane@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"firstName\": \"Jane\",\n    \"lastName\": \"Smith\",\n    \"phone\": \"1234567890\",\n    \"dateOfBirth\": \"1992-05-20\",\n    \"address\": \"456 Oak Avenue, City, State 54321\",\n    \"medicalHistory\": \"No known allergies\",\n    \"emergencyContact\": \"John Smith\",\n    \"emergencyPhone\": \"9876543210\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients/register",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"register"
+					]
+				},
+				"description": "🎯 NEW: Unified registration endpoint!\n\nCreates user account AND patient profile in one call.\nReturns JWT token + patient data in response.\n\nNo need to call Auth Service separately!"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Patient (Legacy - Requires Existing User)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"if (pm.response.code === 201) {",
+							"    var jsonData = pm.response.json();",
+							"    pm.environment.set(\"patientId\", jsonData.id);",
+							"    pm.environment.set(\"patientUserId\", jsonData.userId);",
+							"    console.log(\"Patient created with ID: \" + jsonData.id);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"userId\": {{userId}},\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"phone\": \"1234567890\",\n    \"dateOfBirth\": \"1990-01-15\",\n    \"address\": \"123 Main Street, City, State 12345\",\n    \"medicalHistory\": \"No known allergies. Previous treatment for anxiety.\",\n    \"emergencyContact\": \"Jane Doe\",\n    \"emergencyPhone\": \"0987654321\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients"
+					]
+				},
+				"description": "⚠️ LEGACY: Use this only if user already exists!\n\n⚠️ IMPORTANT: You must register a user in Auth Service first to get a userId!\n\n1. Use Auth Service: POST http://localhost:8081/auth/register\n2. Get the userId from the response\n3. Use that userId here\n\n💡 RECOMMENDED: Use 'Register Patient (Unified)' instead - it does everything in one call!"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Patient by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8082/api/patients/{{patientId}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"{{patientId}}"
+					]
+				},
+				"description": "Get patient details by patient ID"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Patient by User ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8082/api/patients/user/{{patientUserId}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"user",
+						"{{patientUserId}}"
+					]
+				},
+				"description": "Get patient details by user ID (from Auth Service)"
+			},
+			"response": []
+		},
+		{
+			"name": "Get My Profile",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-User-Id",
+						"value": "{{patientUserId}}",
+						"description": "User ID from Auth Service"
+					}
+				],
+				"url": {
+					"raw": "http://localhost:8082/api/patients/me",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"me"
+					]
+				},
+				"description": "Get current user's patient profile. Requires X-User-Id header."
+			},
+			"response": []
+		},
+		{
+			"name": "Get All Patients",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8082/api/patients",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients"
+					]
+				},
+				"description": "Get all patient profiles"
+			},
+			"response": []
+		},
+		{
+			"name": "Update Patient by ID",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"phone\": \"9876543210\",\n    \"address\": \"456 New Street, City, State 54321\",\n    \"medicalHistory\": \"Updated medical history. Allergic to penicillin.\",\n    \"emergencyContact\": \"John Smith\",\n    \"emergencyPhone\": \"1122334455\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients/{{patientId}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"{{patientId}}"
+					]
+				},
+				"description": "Update patient profile by patient ID. Only provided fields will be updated."
+			},
+			"response": []
+		},
+		{
+			"name": "Update My Profile",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "X-User-Id",
+						"value": "{{patientUserId}}",
+						"description": "User ID from Auth Service"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"phone\": \"5555555555\",\n    \"address\": \"789 Updated Avenue, City, State 67890\",\n    \"dateOfBirth\": \"1990-01-15\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients/me",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"me"
+					]
+				},
+				"description": "Update current user's patient profile. Requires X-User-Id header."
+			},
+			"response": []
+		},
+		{
+			"name": "Delete Patient",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8082/api/patients/{{patientId}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"{{patientId}}"
+					]
+				},
+				"description": "Delete patient profile by patient ID"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Patient - Minimal Data",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"userId\": {{userId}},\n    \"firstName\": \"Jane\",\n    \"lastName\": \"Smith\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients"
+					]
+				},
+				"description": "Create patient with only required fields (userId, firstName, lastName)"
+			},
+			"response": []
+		},
+		{
+			"name": "Register Patient - Validation Error (Missing Fields)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"username\": \"test\",\n    \"email\": \"invalid-email\",\n    \"password\": \"123\",\n    \"firstName\": \"\",\n    \"lastName\": \"\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients/register",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"register"
+					]
+				},
+				"description": "Test validation - should return 400 Bad Request for invalid email, short password, and missing names"
+			},
+			"response": []
+		},
+		{
+			"name": "Register Patient - Duplicate Username",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"username\": \"john_doe\",\n    \"email\": \"different@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients/register",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"register"
+					]
+				},
+				"description": "Test duplicate username - should return 400 Bad Request if username already exists"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Patient - Validation Error",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"userId\": {{userId}},\n    \"firstName\": \"\",\n    \"lastName\": \"\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8082/api/patients",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients"
+					]
+				},
+				"description": "Test validation - should return 400 Bad Request"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Patient - Not Found",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8082/api/patients/99999",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"patients",
+						"99999"
+					]
+				},
+				"description": "Test error handling - should return 400 Bad Request (Patient not found)"
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8082",
+			"type": "string"
+		},
+		{
+			"key": "authServiceUrl",
+			"value": "http://localhost:8081",
+			"type": "string"
+		},
+		{
+			"key": "userId",
+			"value": "",
+			"type": "string",
+			"description": "Set automatically after registering user in Auth Service"
+		},
+		{
+			"key": "patientId",
+			"value": "",
+			"type": "string",
+			"description": "Set automatically after creating patient"
+		},
+		{
+			"key": "patientUserId",
+			"value": "",
+			"type": "string",
+			"description": "Same as userId, set automatically"
+		}
+	]
+}
+

@@ -1,0 +1,862 @@
+{
+	"info": {
+		"_postman_id": "complete-gateway-testing",
+		"name": "Complete Gateway & Microservices Flow",
+		"description": "Complete end-to-end testing of Gateway Service and all microservices",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "0. Setup & Health Checks",
+			"item": [
+				{
+					"name": "Gateway Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/health",
+							"host": ["{{gateway_url}}"],
+							"path": ["health"]
+						},
+						"description": "Check if Gateway Service is running"
+					}
+				},
+				{
+					"name": "Eureka Dashboard",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8761",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": 8761
+						},
+						"description": "Check Eureka dashboard to see all registered services"
+					}
+				},
+				{
+					"name": "Auth Service Health (via Gateway)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/auth/health",
+							"host": ["{{gateway_url}}"],
+							"path": ["auth", "health"]
+						},
+						"description": "Check Auth Service through Gateway"
+					}
+				}
+			]
+		},
+		{
+			"name": "1. Patient Registration Flow",
+			"item": [
+				{
+					"name": "Register Patient (Public - No Token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"patient_token\", jsonData.token);",
+									"    pm.environment.set(\"patient_id\", jsonData.patient.id);",
+									"    pm.environment.set(\"patient_user_id\", jsonData.patient.userId);",
+									"    pm.environment.set(\"patient_email\", jsonData.patient.email);",
+									"    console.log(\"✅ Patient registered successfully\");",
+									"    console.log(\"Token saved:\", jsonData.token);",
+									"    console.log(\"Patient ID:\", jsonData.patient.id);",
+									"} else {",
+									"    console.log(\"❌ Registration failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"patient{{$randomInt}}\",\n    \"email\": \"patient{{$randomInt}}@example.com\",\n    \"password\": \"password123\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"dateOfBirth\": \"1990-01-01\",\n    \"phoneNumber\": \"+1234567890\",\n    \"address\": \"123 Main St, City, Country\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/patients/register",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "patients", "register"]
+						},
+						"description": "Register a new patient. This is a PUBLIC endpoint (no token required). Gateway will route to Patient Service, which will call Auth Service to create user account."
+					}
+				},
+				{
+					"name": "Get Patient Profile (Protected - Token Required)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/patients/{{patient_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "patients", "{{patient_id}}"]
+						},
+						"description": "Get patient profile. This is a PROTECTED endpoint - requires JWT token. Gateway validates token and adds user context headers."
+					}
+				},
+				{
+					"name": "Get Patient Profile (Without Token - Should Fail)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/patients/{{patient_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "patients", "{{patient_id}}"]
+						},
+						"description": "Try to get patient profile without token. Should return 401 Unauthorized from Gateway."
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Doctor Registration Flow",
+			"item": [
+				{
+					"name": "Register Doctor (Public - No Token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"doctor_token\", jsonData.token);",
+									"    pm.environment.set(\"doctor_id\", jsonData.doctor.id);",
+									"    pm.environment.set(\"doctor_user_id\", jsonData.doctor.userId);",
+									"    pm.environment.set(\"doctor_email\", jsonData.doctor.email);",
+									"    console.log(\"✅ Doctor registered successfully\");",
+									"    console.log(\"Token saved:\", jsonData.token);",
+									"    console.log(\"Doctor ID:\", jsonData.doctor.id);",
+									"} else {",
+									"    console.log(\"❌ Registration failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"doctor{{$randomInt}}\",\n    \"email\": \"doctor{{$randomInt}}@example.com\",\n    \"password\": \"password123\",\n    \"firstName\": \"Dr. Jane\",\n    \"lastName\": \"Smith\",\n    \"specialization\": \"Psychiatry\",\n    \"licenseNumber\": \"LIC{{$randomInt}}\",\n    \"phoneNumber\": \"+1234567890\",\n    \"address\": \"456 Medical Center, City, Country\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/doctors/register",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "doctors", "register"]
+						},
+						"description": "Register a new doctor. This is a PUBLIC endpoint (no token required)."
+					}
+				},
+				{
+					"name": "Get Doctor Profile (Protected - Token Required)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{doctor_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/doctors/{{doctor_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "doctors", "{{doctor_id}}"]
+						},
+						"description": "Get doctor profile. Requires JWT token validated by Gateway."
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Login Flow",
+			"item": [
+				{
+					"name": "Login Patient (Public - No Token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"login_token\", jsonData.accessToken);",
+									"    console.log(\"✅ Login successful\");",
+									"    console.log(\"Token:\", jsonData.accessToken);",
+									"} else {",
+									"    console.log(\"❌ Login failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"{{patient_username}}\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/auth/login",
+							"host": ["{{gateway_url}}"],
+							"path": ["auth", "login"]
+						},
+						"description": "Login as patient. This is a PUBLIC endpoint. Gateway routes to Auth Service."
+					}
+				},
+				{
+					"name": "Login Doctor (Public - No Token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"doctor_login_token\", jsonData.accessToken);",
+									"    console.log(\"✅ Doctor login successful\");",
+									"} else {",
+									"    console.log(\"❌ Login failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"{{doctor_username}}\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/auth/login",
+							"host": ["{{gateway_url}}"],
+							"path": ["auth", "login"]
+						},
+						"description": "Login as doctor through Gateway."
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Doctor Availability Flow",
+			"item": [
+				{
+					"name": "Create Availability Slot (Protected - Token Required)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"availability_id\", jsonData.id);",
+									"    console.log(\"✅ Availability created:\", jsonData.id);",
+									"} else {",
+									"    console.log(\"❌ Failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{doctor_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"doctorId\": {{doctor_id}},\n    \"startTime\": \"2025-12-25T10:00:00\",\n    \"endTime\": \"2025-12-25T11:00:00\",\n    \"isAvailable\": true\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/doctors/{{doctor_id}}/availability",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "doctors", "{{doctor_id}}", "availability"]
+						},
+						"description": "Create availability slot for doctor. Gateway validates token and routes to Doctor Service."
+					}
+				},
+				{
+					"name": "Get Available Slots (Protected - Token Required)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/doctors/{{doctor_id}}/availability/available?startDate=2025-12-25&endDate=2025-12-31",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "doctors", "{{doctor_id}}", "availability", "available"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2025-12-25"
+								},
+								{
+									"key": "endDate",
+									"value": "2025-12-31"
+								}
+							]
+						},
+						"description": "Get available slots for doctor. Gateway validates patient token."
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Appointment Booking Flow",
+			"item": [
+				{
+					"name": "Book Appointment (Protected - Token Required)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"appointment_id\", jsonData.id);",
+									"    pm.environment.set(\"appointment_status\", jsonData.status);",
+									"    console.log(\"✅ Appointment booked:\", jsonData.id);",
+									"    console.log(\"Status:\", jsonData.status);",
+									"} else {",
+									"    console.log(\"❌ Booking failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"patientId\": {{patient_id}},\n    \"doctorId\": {{doctor_id}},\n    \"availabilityId\": {{availability_id}},\n    \"appointmentDateTime\": \"2025-12-25T10:00:00\",\n    \"reason\": \"Regular checkup\",\n    \"fee\": 200.00\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/appointments",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "appointments"]
+						},
+						"description": "Book an appointment. Gateway validates token, routes to Appointment Service. Appointment Service validates patient and doctor via Feign clients."
+					}
+				},
+				{
+					"name": "Get Appointment Details (Protected - Token Required)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/appointments/{{appointment_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "appointments", "{{appointment_id}}"]
+						},
+						"description": "Get appointment details. Gateway validates token."
+					}
+				},
+				{
+					"name": "Confirm Appointment (Doctor - Token Required)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    console.log(\"✅ Appointment confirmed\");",
+									"    console.log(\"Check email inbox for confirmation email\");",
+									"} else {",
+									"    console.log(\"❌ Confirmation failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{doctor_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"CONFIRMED\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/appointments/{{appointment_id}}/confirm",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "appointments", "{{appointment_id}}", "confirm"]
+						},
+						"description": "Doctor confirms appointment. This triggers RabbitMQ event and email notification."
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Payment Flow",
+			"item": [
+				{
+					"name": "Process Payment (Protected - Token Required)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"payment_id\", jsonData.id);",
+									"    console.log(\"✅ Payment processed:\", jsonData.id);",
+									"} else {",
+									"    console.log(\"❌ Payment failed:\", pm.response.text());",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"appointmentId\": {{appointment_id}},\n    \"amount\": 200.00,\n    \"paymentMethod\": \"CREDIT_CARD\",\n    \"cardNumber\": \"****1234\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/payments",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "payments"]
+						},
+						"description": "Process payment for appointment. Gateway validates token, routes to Payment Service."
+					}
+				},
+				{
+					"name": "Get Payment Details (Protected - Token Required)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/payments/{{payment_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "payments", "{{payment_id}}"]
+						},
+						"description": "Get payment details through Gateway."
+					}
+				}
+			]
+		},
+		{
+			"name": "7. Notification Flow",
+			"item": [
+				{
+					"name": "Get Notifications (Protected - Token Required)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/notifications/recipient/{{patient_user_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "notifications", "recipient", "{{patient_user_id}}"]
+						},
+						"description": "Get all notifications for patient. Gateway validates token, routes to Notification Service."
+					}
+				},
+				{
+					"name": "Get Notifications by Appointment (Protected - Token Required)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/notifications/appointment/{{appointment_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "notifications", "appointment", "{{appointment_id}}"]
+						},
+						"description": "Get notifications for specific appointment."
+					}
+				}
+			]
+		},
+		{
+			"name": "8. Gateway Security Tests",
+			"item": [
+				{
+					"name": "Access Protected Endpoint Without Token (Should Fail)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/patients/1",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "patients", "1"]
+						},
+						"description": "Try to access protected endpoint without token. Gateway should return 401 Unauthorized."
+					}
+				},
+				{
+					"name": "Access Protected Endpoint With Invalid Token (Should Fail)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer invalid_token_here",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/patients/1",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "patients", "1"]
+						},
+						"description": "Try to access protected endpoint with invalid token. Gateway should return 401 Unauthorized."
+					}
+				},
+				{
+					"name": "Access Public Endpoint Without Token (Should Work)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/auth/health",
+							"host": ["{{gateway_url}}"],
+							"path": ["auth", "health"]
+						},
+						"description": "Access public endpoint without token. Should work - Gateway allows public endpoints."
+					}
+				}
+			]
+		},
+		{
+			"name": "9. Complete End-to-End Workflow",
+			"item": [
+				{
+					"name": "Step 1: Register Patient",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"patient_e2e\",\n    \"email\": \"patient_e2e@example.com\",\n    \"password\": \"password123\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"dateOfBirth\": \"1990-01-01\",\n    \"phoneNumber\": \"+1234567890\",\n    \"address\": \"123 Main St\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/patients/register",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "patients", "register"]
+						}
+					}
+				},
+				{
+					"name": "Step 2: Register Doctor",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"doctor_e2e\",\n    \"email\": \"doctor_e2e@example.com\",\n    \"password\": \"password123\",\n    \"firstName\": \"Dr. Jane\",\n    \"lastName\": \"Smith\",\n    \"specialization\": \"Psychiatry\",\n    \"licenseNumber\": \"LIC123\",\n    \"phoneNumber\": \"+1234567890\",\n    \"address\": \"456 Medical Center\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/doctors/register",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "doctors", "register"]
+						}
+					}
+				},
+				{
+					"name": "Step 3: Create Availability",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{doctor_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"doctorId\": {{doctor_id}},\n    \"startTime\": \"2025-12-25T10:00:00\",\n    \"endTime\": \"2025-12-25T11:00:00\",\n    \"isAvailable\": true\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/doctors/{{doctor_id}}/availability",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "doctors", "{{doctor_id}}", "availability"]
+						}
+					}
+				},
+				{
+					"name": "Step 4: Book Appointment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"patientId\": {{patient_id}},\n    \"doctorId\": {{doctor_id}},\n    \"availabilityId\": {{availability_id}},\n    \"appointmentDateTime\": \"2025-12-25T10:00:00\",\n    \"reason\": \"Regular checkup\",\n    \"fee\": 200.00\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/appointments",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "appointments"]
+						}
+					}
+				},
+				{
+					"name": "Step 5: Confirm Appointment",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{doctor_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"CONFIRMED\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/appointments/{{appointment_id}}/confirm",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "appointments", "{{appointment_id}}", "confirm"]
+						}
+					}
+				},
+				{
+					"name": "Step 6: Process Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"appointmentId\": {{appointment_id}},\n    \"amount\": 200.00,\n    \"paymentMethod\": \"CREDIT_CARD\",\n    \"cardNumber\": \"****1234\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/payments",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "payments"]
+						}
+					}
+				},
+				{
+					"name": "Step 7: Check Notifications",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{patient_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/notifications/recipient/{{patient_user_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "notifications", "recipient", "{{patient_user_id}}"]
+						}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "gateway_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "patient_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "doctor_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "patient_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "doctor_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "appointment_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "availability_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "payment_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "patient_user_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "doctor_user_id",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
+

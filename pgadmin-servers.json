@@ -1,0 +1,71 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Auth Database",
+      "Group": "Clinic Databases",
+      "Host": "auth-db",
+      "Port": 5432,
+      "MaintenanceDB": "auth_db",
+      "Username": "postgres",
+      "Password": "postgres",
+      "SSLMode": "prefer",
+      "Comment": "Authentication service database"
+    },
+    "2": {
+      "Name": "Patient Database",
+      "Group": "Clinic Databases",
+      "Host": "patient-db",
+      "Port": 5432,
+      "MaintenanceDB": "patient_db",
+      "Username": "postgres",
+      "Password": "postgres",
+      "SSLMode": "prefer",
+      "Comment": "Patient service database"
+    },
+    "3": {
+      "Name": "Doctor Database",
+      "Group": "Clinic Databases",
+      "Host": "doctor-db",
+      "Port": 5432,
+      "MaintenanceDB": "doctor_db",
+      "Username": "postgres",
+      "Password": "postgres",
+      "SSLMode": "prefer",
+      "Comment": "Doctor service database"
+    },
+    "4": {
+      "Name": "Appointment Database",
+      "Group": "Clinic Databases",
+      "Host": "appointment-db",
+      "Port": 5432,
+      "MaintenanceDB": "appointment_db",
+      "Username": "postgres",
+      "Password": "postgres",
+      "SSLMode": "prefer",
+      "Comment": "Appointment service database"
+    },
+    "5": {
+      "Name": "Payment Database",
+      "Group": "Clinic Databases",
+      "Host": "payment-db",
+      "Port": 5432,
+      "MaintenanceDB": "payment_db",
+      "Username": "postgres",
+      "Password": "postgres",
+      "SSLMode": "prefer",
+      "Comment": "Payment service database"
+    },
+    "6": {
+      "Name": "Notification Database",
+      "Group": "Clinic Databases",
+      "Host": "notification-db",
+      "Port": 5432,
+      "MaintenanceDB": "notification_db",
+      "Username": "postgres",
+      "Password": "postgres",
+      "SSLMode": "prefer",
+      "Comment": "Notification service database"
+    }
+  }
+}
+

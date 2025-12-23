@@ -1,0 +1,499 @@
+{
+	"info": {
+		"_postman_id": "payment-service-collection",
+		"name": "Payment Service - Psychiatric Clinic",
+		"description": "Complete collection for testing Payment Service endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "📋 Complete Workflow",
+			"item": [
+				{
+					"name": "Step 1: Register Patient",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"patientUserId\", jsonData.userId);",
+									"    pm.environment.set(\"patientId\", jsonData.patientId);",
+									"    console.log(\"✅ Patient registered! User ID: \" + jsonData.userId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"patient_payment\",\n    \"email\": \"patient_payment@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"firstName\": \"Payment\",\n    \"lastName\": \"Test\",\n    \"phone\": \"1234567890\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/patients/register",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "patients", "register"]
+						}
+					}
+				},
+				{
+					"name": "Step 2: Create Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"appointmentId\", jsonData.id);",
+									"    pm.environment.set(\"appointmentFee\", jsonData.fee);",
+									"    console.log(\"✅ Appointment created! ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-Id",
+								"value": "{{patientUserId}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"doctorId\": 1,\n    \"availabilityId\": 1,\n    \"notes\": \"Payment test appointment\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8084/api/appointments",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8084",
+							"path": ["api", "appointments"]
+						}
+					}
+				},
+				{
+					"name": "Step 3: Create Payment for Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"paymentId\", jsonData.id);",
+									"    console.log(\"✅ Payment created! ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-Id",
+								"value": "{{patientUserId}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": {{appointmentFee}},\n    \"paymentType\": \"APPOINTMENT_FEE\",\n    \"appointmentId\": {{appointmentId}},\n    \"paymentMethod\": \"CREDIT_CARD\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8085/api/payments",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments"]
+						}
+					}
+				},
+				{
+					"name": "Step 4: Process Payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"transactionId\", jsonData.transactionId);",
+									"    console.log(\"✅ Payment processed! Transaction ID: \" + jsonData.transactionId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentMethod\": \"CREDIT_CARD\",\n    \"transactionId\": \"TXN-{{$randomInt}}\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8085/api/payments/{{paymentId}}/process",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "{{paymentId}}", "process"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "💳 Payment Endpoints",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/payments/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "health"]
+						}
+					}
+				},
+				{
+					"name": "Create Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-Id",
+								"value": "1"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 150.00,\n    \"paymentType\": \"APPOINTMENT_FEE\",\n    \"appointmentId\": 1,\n    \"paymentMethod\": \"CREDIT_CARD\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8085/api/payments",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments"]
+						}
+					}
+				},
+				{
+					"name": "Process Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentMethod\": \"CREDIT_CARD\",\n    \"transactionId\": \"TXN-123456789\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8085/api/payments/1/process",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "1", "process"]
+						}
+					}
+				},
+				{
+					"name": "Get Payment by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/payments/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "1"]
+						}
+					}
+				},
+				{
+					"name": "Get My Payments",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-Id",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:8085/api/payments/mine",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "mine"]
+						}
+					}
+				},
+				{
+					"name": "Get Payments by Appointment ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/payments/appointment/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "appointment", "1"]
+						}
+					}
+				},
+				{
+					"name": "Mark Payment as Failed",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/payments/1/fail",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "1", "fail"]
+						}
+					}
+				},
+				{
+					"name": "Refund Payment",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/payments/1/refund",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "1", "refund"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "⚖️ Penalty Endpoints",
+			"item": [
+				{
+					"name": "Get Penalty by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/penalties/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "penalties", "1"]
+						}
+					}
+				},
+				{
+					"name": "Get My Penalties",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-Id",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:8085/api/penalties/mine",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "penalties", "mine"]
+						}
+					}
+				},
+				{
+					"name": "Get My Pending Penalties",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-User-Id",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:8085/api/penalties/mine/pending",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "penalties", "mine", "pending"]
+						}
+					}
+				},
+				{
+					"name": "Get Penalties by Appointment ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/penalties/appointment/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "penalties", "appointment", "1"]
+						}
+					}
+				},
+				{
+					"name": "Process Penalty Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentMethod\": \"CREDIT_CARD\",\n    \"transactionId\": \"TXN-PENALTY-123456\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8085/api/penalties/1/pay",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "penalties", "1", "pay"]
+						}
+					}
+				},
+				{
+					"name": "Waive Penalty",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/penalties/1/waive",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "penalties", "1", "waive"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "❌ Negative Tests",
+			"item": [
+				{
+					"name": "Create Payment - Missing Amount",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-User-Id",
+								"value": "1"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentType\": \"APPOINTMENT_FEE\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8085/api/payments",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments"]
+						}
+					}
+				},
+				{
+					"name": "Process Payment - Invalid Payment ID",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentMethod\": \"CREDIT_CARD\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8085/api/payments/99999/process",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "99999", "process"]
+						}
+					}
+				},
+				{
+					"name": "Get Payment - Not Found",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/api/payments/99999",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["api", "payments", "99999"]
+						}
+					}
+				}
+			]
+		}
+	]
+}
+

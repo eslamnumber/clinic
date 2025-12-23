@@ -1,0 +1,924 @@
+{
+	"info": {
+		"_postman_id": "doctor-service-collection",
+		"name": "Doctor Service - Psychiatric Clinic",
+		"description": "Complete collection for testing Doctor Service endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "📋 Complete Workflow (Unified Registration)",
+			"item": [
+				{
+					"name": "Step 1: Register Doctor (Unified)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"userId\", jsonData.userId);",
+									"    pm.environment.set(\"doctorUserId\", jsonData.userId);",
+									"    pm.environment.set(\"doctorId\", jsonData.doctorId);",
+									"    pm.environment.set(\"accessToken\", jsonData.accessToken);",
+									"    console.log(\"✅ Doctor registered successfully!\");",
+									"    console.log(\"User ID: \" + jsonData.userId);",
+									"    console.log(\"Doctor ID: \" + jsonData.doctorId);",
+									"    console.log(\"Access Token: \" + jsonData.accessToken);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"dr_smith\",\n    \"email\": \"dr.smith@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"firstName\": \"Jane\",\n    \"lastName\": \"Smith\",\n    \"specialization\": \"Clinical Psychology\",\n    \"licenseNumber\": \"PSY-12345\",\n    \"phone\": \"1234567890\",\n    \"consultationFee\": 150.00,\n    \"bio\": \"Experienced in CBT and trauma therapy with over 10 years of practice.\",\n    \"yearsOfExperience\": 10\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/register",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"register"
+							]
+						},
+						"description": "🎯 NEW UNIFIED REGISTRATION: Creates user account AND doctor profile in one call!\n\nThis endpoint:\n1. Creates user account in Auth Service (role=DOCTOR)\n2. Creates doctor profile\n3. Returns combined response with JWT token + doctor data\n\nNo need to call Auth Service separately!"
+					},
+					"response": []
+				},
+				{
+					"name": "Step 2: Create Availability Slot",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"availabilityId\", jsonData.id);",
+									"    console.log(\"Availability slot created with ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"startTime\": \"2025-01-25T09:00:00\",\n    \"endTime\": \"2025-01-25T10:00:00\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability"
+							]
+						},
+						"description": "Create an availability slot for the doctor. The availabilityId will be automatically saved."
+					},
+					"response": []
+				}
+			],
+			"description": "✨ NEW: Unified registration - one call creates user + doctor profile!"
+		},
+		{
+			"name": "📋 Complete Workflow (Legacy - 3 Steps)",
+			"item": [
+				{
+					"name": "Step 1: Register Doctor User (Auth Service)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"userId\", jsonData.userId);",
+									"    pm.environment.set(\"doctorUserId\", jsonData.userId);",
+									"    pm.environment.set(\"accessToken\", jsonData.accessToken);",
+									"    console.log(\"Doctor user registered with ID: \" + jsonData.userId);",
+									"    console.log(\"Use this userId to create doctor profile\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"dr_smith\",\n    \"email\": \"dr.smith@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"role\": \"DOCTOR\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8081/auth/register",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8081",
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Legacy workflow: First, register a user with role DOCTOR in Auth Service. The userId will be automatically saved to use in Step 2."
+					},
+					"response": []
+				},
+				{
+					"name": "Step 2: Create Doctor Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"doctorId\", jsonData.id);",
+									"    console.log(\"Doctor created with ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": {{userId}},\n    \"firstName\": \"Jane\",\n    \"lastName\": \"Smith\",\n    \"specialization\": \"Clinical Psychology\",\n    \"licenseNumber\": \"PSY-12345\",\n    \"phone\": \"1234567890\",\n    \"consultationFee\": 150.00,\n    \"bio\": \"Experienced in CBT and trauma therapy with over 10 years of practice.\",\n    \"yearsOfExperience\": 10\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors"
+							]
+						},
+						"description": "Legacy workflow: Create a doctor profile using the userId from Step 1. The doctorId will be automatically saved."
+					},
+					"response": []
+				},
+				{
+					"name": "Step 3: Create Availability Slot",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"availabilityId\", jsonData.id);",
+									"    console.log(\"Availability slot created with ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"startTime\": \"2025-01-25T09:00:00\",\n    \"endTime\": \"2025-01-25T10:00:00\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability"
+							]
+						},
+						"description": "Create an availability slot for the doctor. The availabilityId will be automatically saved."
+					},
+					"response": []
+				}
+			],
+			"description": "Legacy workflow: Register doctor user → Create doctor profile → Add availability slot (3 separate calls)"
+		},
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8083/api/doctors/health",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8083",
+					"path": [
+						"api",
+						"doctors",
+						"health"
+					]
+				},
+				"description": "Check if Doctor Service is running"
+			},
+			"response": []
+		},
+		{
+			"name": "Doctor Endpoints",
+			"item": [
+				{
+					"name": "Register Doctor (Unified)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"userId\", jsonData.userId);",
+									"    pm.environment.set(\"doctorUserId\", jsonData.userId);",
+									"    pm.environment.set(\"doctorId\", jsonData.doctorId);",
+									"    pm.environment.set(\"accessToken\", jsonData.accessToken);",
+									"    console.log(\"✅ Doctor registered! User ID: \" + jsonData.userId + \", Doctor ID: \" + jsonData.doctorId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"dr_johnson\",\n    \"email\": \"dr.johnson@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"firstName\": \"Michael\",\n    \"lastName\": \"Johnson\",\n    \"specialization\": \"Psychiatry\",\n    \"licenseNumber\": \"MD-67890\",\n    \"phone\": \"9876543210\",\n    \"consultationFee\": 200.00,\n    \"bio\": \"Board-certified psychiatrist with 15 years of experience.\",\n    \"yearsOfExperience\": 15\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/register",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"register"
+							]
+						},
+						"description": "🎯 NEW: Unified registration endpoint!\n\nCreates user account AND doctor profile in one call.\nReturns JWT token + doctor data in response.\n\nNo need to call Auth Service separately!"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Doctor (Legacy - Requires Existing User)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"doctorId\", jsonData.id);",
+									"    console.log(\"Doctor created with ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": {{userId}},\n    \"firstName\": \"Jane\",\n    \"lastName\": \"Smith\",\n    \"specialization\": \"Clinical Psychology\",\n    \"licenseNumber\": \"PSY-12345\",\n    \"phone\": \"1234567890\",\n    \"consultationFee\": 150.00,\n    \"bio\": \"Experienced in CBT and trauma therapy with over 10 years of practice.\",\n    \"yearsOfExperience\": 10\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors"
+							]
+						},
+						"description": "⚠️ LEGACY: Use this only if user already exists!\n\n⚠️ IMPORTANT: You must register a user in Auth Service first to get a userId!\n\n1. Use Auth Service: POST http://localhost:8081/auth/register (role=DOCTOR)\n2. Get the userId from the response\n3. Use that userId here\n\n💡 RECOMMENDED: Use 'Register Doctor (Unified)' instead - it does everything in one call!"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Doctor by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}"
+							]
+						},
+						"description": "Get doctor details by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Doctor by User ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/user/{{doctorUserId}}",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"user",
+								"{{doctorUserId}}"
+							]
+						},
+						"description": "Get doctor details by user ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Doctors",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors"
+							]
+						},
+						"description": "Get list of all doctors"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Doctor",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"phone\": \"9876543210\",\n    \"specialization\": \"Cognitive Behavioral Therapy\",\n    \"consultationFee\": 175.00,\n    \"bio\": \"Updated bio with more experience\",\n    \"yearsOfExperience\": 12\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}"
+							]
+						},
+						"description": "Update doctor profile"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Doctor",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}"
+							]
+						},
+						"description": "Delete doctor profile"
+					},
+					"response": []
+				}
+			],
+			"description": "All doctor management endpoints"
+		},
+		{
+			"name": "Availability Endpoints",
+			"item": [
+				{
+					"name": "Create Availability Slot",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"availabilityId\", jsonData.id);",
+									"    console.log(\"Availability slot created with ID: \" + jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"startTime\": \"2025-01-25T09:00:00\",\n    \"endTime\": \"2025-01-25T10:00:00\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability"
+							]
+						},
+						"description": "Create a new availability slot for a doctor"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Availability by Doctor ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability"
+							]
+						},
+						"description": "Get all availability slots for a doctor"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Available Slots (No Date Range)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability/available",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability",
+								"available"
+							]
+						},
+						"description": "Get available slots (defaults to next 30 days)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Available Slots (With Date Range)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability/available?startDate=2025-01-20T00:00:00&endDate=2025-01-27T23:59:59",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability",
+								"available"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2025-01-20T00:00:00",
+									"description": "Start date in ISO format"
+								},
+								{
+									"key": "endDate",
+									"value": "2025-01-27T23:59:59",
+									"description": "End date in ISO format"
+								}
+							]
+						},
+						"description": "Get available slots within a specific date range"
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Availability as Booked",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/availability/{{availabilityId}}/book",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"availability",
+								"{{availabilityId}}",
+								"book"
+							]
+						},
+						"description": "Mark an availability slot as booked"
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Availability as Available",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/availability/{{availabilityId}}/unbook",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"availability",
+								"{{availabilityId}}",
+								"unbook"
+							]
+						},
+						"description": "Mark an availability slot as available (unbook)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Availability",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/availability/{{availabilityId}}",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"availability",
+								"{{availabilityId}}"
+							]
+						},
+						"description": "Delete an availability slot"
+					},
+					"response": []
+				}
+			],
+			"description": "All availability management endpoints"
+		},
+		{
+			"name": "Negative Tests",
+			"item": [
+				{
+					"name": "Register Doctor - Validation Error (Missing Fields)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"test\",\n    \"email\": \"invalid-email\",\n    \"password\": \"123\",\n    \"firstName\": \"\",\n    \"lastName\": \"\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/register",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"register"
+							]
+						},
+						"description": "Test validation - should return 400 Bad Request for invalid email, short password, and missing names"
+					},
+					"response": []
+				},
+				{
+					"name": "Register Doctor - Duplicate Username",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"dr_smith\",\n    \"email\": \"different@example.com\",\n    \"password\": \"SecurePass123!\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Smith\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/register",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"register"
+							]
+						},
+						"description": "Test duplicate username - should return 400 Bad Request if username already exists"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Doctor - Duplicate User ID",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": {{doctorUserId}},\n    \"firstName\": \"Duplicate\",\n    \"lastName\": \"Doctor\",\n    \"specialization\": \"Test\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors"
+							]
+						},
+						"description": "Should fail - doctor already exists for this user"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Doctor - Missing Required Fields",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": 999\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors"
+							]
+						},
+						"description": "Should fail - missing firstName and lastName"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Availability - Overlapping Time",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"startTime\": \"2025-01-25T09:30:00\",\n    \"endTime\": \"2025-01-25T10:30:00\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability"
+							]
+						},
+						"description": "Should fail - overlaps with existing slot"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Availability - Invalid Time Range",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"startTime\": \"2025-01-25T10:00:00\",\n    \"endTime\": \"2025-01-25T09:00:00\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/{{doctorId}}/availability",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"{{doctorId}}",
+								"availability"
+							]
+						},
+						"description": "Should fail - end time before start time"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Doctor - Not Found",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/api/doctors/99999",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8083",
+							"path": [
+								"api",
+								"doctors",
+								"99999"
+							]
+						},
+						"description": "Should return 400 - doctor not found"
+					},
+					"response": []
+				}
+			],
+			"description": "Negative test cases to verify error handling"
+		}
+	]
+}
+

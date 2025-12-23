@@ -1,0 +1,8 @@
+# ============================================
+# Configuration loaded from Config Server
+# ============================================
+# This file is minimal - actual configuration
+# is loaded from config-server (port 8888)
+# See bootstrap.yaml for config server connection
+# ============================================
+
